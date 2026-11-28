@@ -10,22 +10,21 @@ description: メニューの中身を実際に反映する編集フロー。「�
 
 ## 使うMCPツール(rocky-regi)
 読み取り(先に状況を読む):
-- get_menu_and_courses — メニュー品目とコースの一覧。編集対象の同定に使う入口。主軸。**※ 品数が多い店では応答が非常に大きくなる。include_inactive=false を既定にし、全件を鵜呑みにせず対象カテゴリ/品目に絞って扱う。**
+- get_menu_and_plans — メニュー品目とプランの一覧。編集対象の同定に使う入口。主軸。**※ 品数が多い店では応答が非常に大きくなる。include_inactive=false を既定にし、全件を鵜呑みにせず対象カテゴリ/品目に絞って扱う。**
+- list_menu_items — 品を全部の列で読む(絞り込み・1回200件まで)。manage_menu_item で直す前に、対象の品の今の値と id を読む。include_option_groups でオプショングループと選択肢の id も読む。
 - get_menu_engineering — 4象限分類。撤去/前面化の判断材料(上流から渡ってくる根拠の裏取り)。
 - show_menu_editor — メニュー編集画面をリッチUIで開く。人間が目視で対象を確認する。
 - show_menu_catalog — 全品カタログ表示。撤去候補の影響範囲を人間に見せる。
-- show_menu_category_editor — 卓(店内)カテゴリの並び編集画面。並び替え前の現状確認。
-- show_mobile_category_editor — モバイル注文カテゴリの並び編集画面。客側の見え方確認。
-- describe_tool — create_record/update_record の前に列・型・必須・enum・上限を取得(書込の必須前処理)。
+- show_menu_category_editor — 卓(店内)カテゴリの今の並びを見せる(見るだけ)。並び替え前の現状確認。
+- get_handy_menu_design — 卓(店内注文)のハンディ・ホールのカテゴリと品目の並び(layout_entries)を読む。並び替えの前処理。
+- get_mobile_order_design / show_mobile_order_designer — モバイル注文のカテゴリと品目の並び(layout_entries)を読む / 客側の見え方を見せる。
 - ping / list_stores — 認証店舗の確認と、店舗が明示されないときの1店への絞り込み(手順1)。
 
 書込(必ず人間承認後に1操作ずつ):
-- reorder_menu_items — 品目の表示順並び替え(実行系)。
-- reorder_menu_categories — 卓(店内)カテゴリの並び替え(実行系)。
-- reorder_mobile_display_categories — モバイル表示カテゴリの並び替え(実行系)。
+- save_handy_menu_design — 卓(店内注文)のカテゴリと品目の並び替え(実行系)。送った layout_entries で並びが全部置き換わる。
+- save_mobile_order_design — モバイル注文のカテゴリと品目の並び替え(実行系)。送った layout_entries で並びが全部置き換わる。
 - create_menu_option_group — オプショングループ新規作成(実行系)。
-- create_record — メニュー関連レコードの新規作成(実行系・要 describe_tool 前処理)。
-- update_record — メニュー関連レコードの更新=撤去(可視OFF)・名称/価格訂正など(実行系・要 describe_tool 前処理)。
+- manage_menu_item — 品の新規作成(action=create)・更新(action=update。撤去=可視OFF・名称/価格訂正など)と、既存のオプショングループ・選択肢の追加/更新(action=update_option_group・create_option_choice・update_option_choice など)(実行系・要 list_menu_items 前処理)。
 - update_inventory — 在庫トグル(品切れ/販売停止の即時反映)(実行系)。
 
 ## 手順(この順で多段に呼ぶ)
@@ -34,10 +33,10 @@ description: メニューの中身を実際に反映する編集フロー。「�
 「並べ替え」「撤去」「オプション追加」「表示順変更」のどの操作か、対象がどの品目/カテゴリかを1つに確定する。店舗が明示されない場合は ping と list_stores で1店に絞る。複数店舗・全品への一括反映はしない(単店・対象限定)。上流スキル(死に筋追跡/プロモ差し替え)から渡された「撤去リスト」「前面化リスト」はここで受け取る。
 
 ### 2. 現状を読む(書く前に必ず読む)
-get_menu_and_courses で対象品目/カテゴリの現在の並び・状態を取得する。撤去なら「今どこに何件出ているか」、並び替えなら「今の順序」、オプションなら「既存オプショングループの有無」を把握する。上流から渡された根拠(4象限・死に筋)がある場合は get_menu_engineering で裏取りし、鵜呑みにしない。
+get_menu_and_plans で対象品目/カテゴリの状態を取得し、並びは get_handy_menu_design(卓)と get_mobile_order_design(モバイル)で読む。直す品の今の値と id は list_menu_items で読む。撤去なら「今どこに何件出ているか」、並び替えなら「今の順序」、オプションなら「既存オプショングループの有無」(list_menu_items の include_option_groups)を把握する。上流から渡された根拠(4象限・死に筋)がある場合は get_menu_engineering で裏取りし、鵜呑みにしない。
 
 ### 3. 卓画面/モバイル画面の両面を確認する(見え方の分岐)
-並び替え・撤去は「卓(店内注文)」と「モバイル(客注文)」で見え方が別。show_menu_category_editor(卓)と show_mobile_category_editor(モバイル)で両面の現状を人間に見せ、「どちらの画面の話か」を確定する。片面だけの依頼なら片面に限定する。両面同時に変えるなら、それぞれ別操作として承認を取る(1承認で両面束ねない)。
+並び替え・撤去は「卓(店内注文)」と「モバイル(客注文)」で見え方が別。show_menu_category_editor(卓)と show_mobile_order_designer(モバイル)で両面の現状を人間に見せ、「どちらの画面の話か」を確定する。片面だけの依頼なら片面に限定する。両面同時に変えるなら、それぞれ別操作として承認を取る(1承認で両面束ねない)。
 
 ### 4. 変更後にどう見えるかを差分で提示する(勝手に反映しない)
 撤去=可視OFF/削除、並び替え=順序変更、オプション追加=新規グループ、のそれぞれについて「変更前→変更後」を差分で提示する。show_menu_editor / show_menu_catalog で人間が目視できる形にする。ここまでは読み取りのみ。この時点で書込ツールを呼んではいけない。
@@ -46,21 +45,21 @@ get_menu_and_courses で対象品目/カテゴリの現在の並び・状態を�
 撤去は影響が大きく戻しにくい。以下を提示してからオーナーの明示承認を取る。
 - 対象品目/カテゴリ名(役割別の自然な日本語で。物理名・enum値を出さない)
 - 影響範囲: この品を含むコース・オプション・併売導線があるか、進行中の注文で使われていないか
-- 戻せるか: 可視OFF(update_inventory の販売停止トグル)は戻せる/レコード削除(delete系は本スキル範囲外)は戻せない
-まず戻せる「可視OFF・販売停止」を第一選択にする。恒久削除が本当に必要なときだけ、不可逆である旨を重ねて確認する。承認が出たら update_inventory(即時品切れ/停止)または update_record(可視フラグ更新)を1操作だけ実行。update_record の前に describe_tool で対象テーブルの列・enum を確認する。
+- 戻せるか: 可視OFF(update_inventory の販売停止トグル)は戻せる/品の削除(manage_menu_item の action=delete。本スキル範囲外)は戻せない
+まず戻せる「可視OFF・販売停止」を第一選択にする。恒久削除が本当に必要なときだけ、不可逆である旨を重ねて確認する。承認が出たら update_inventory(即時品切れ/停止)または manage_menu_item の action=update(items に menu_item_id と is_active: false)を1操作だけ実行。update の前に list_menu_items で対象の品の今の値を読む。
 
 ### 5-B. 並び替えの分岐 — 承認後1操作
 並び替えも書込。新しい順序を提示し、承認を取ってから、対象画面に応じて1つだけ実行する。
-- 品目の順序 → reorder_menu_items
-- 卓(店内)カテゴリの順序 → reorder_menu_categories
-- モバイル表示カテゴリの順序 → reorder_mobile_display_categories
+- 卓(店内注文)のカテゴリ・品目の順序 → save_handy_menu_design
+- モバイル注文のカテゴリ・品目の順序 → save_mobile_order_design
+どちらも送った layout_entries で並びが全部置き換わる。手順2で読んだ並びを元に、動かす行だけを入れ替えて全部を送る。
 複数画面を同時に触らない。卓とモバイルは別操作・別承認。
 
-### 5-C. オプション追加の分岐 — describe_tool を挟んで承認後1操作
-オプショングループ(例: 辛さ/トッピング/サイズ)を足す。まず create_menu_option_group で作るグループ名・選択肢・必須/任意・単一/複数選択を提示する。選択肢のレコードを create_record で足す場合は、事前に describe_tool で対象テーブルの列・型・必須・enum・上限を取得してから組む(列を推測しない)。名称・説明はUIに出る自然な日本語にし、物理名/enum値を出さない。承認が出たら create_menu_option_group → (必要なら)create_record の順で1操作ずつ。
+### 5-C. オプション追加の分岐 — list_menu_items を挟んで承認後1操作
+オプショングループ(例: 辛さ/トッピング/サイズ)を足す。まず create_menu_option_group で作るグループ名・選択肢・必須/任意・単一/複数選択を提示する。既存のグループに選択肢を足す場合は manage_menu_item の action=create_option_choice を使い、group_id は事前に list_menu_items(include_option_groups)で読む(id を推測しない)。共有のグループ(shared_menu_item_count が2以上)を直すと、使っているどの品でも変わるので、その品も提示する。名称・説明はUIに出る自然な日本語にし、物理名/enum値を出さない。承認が出たら create_menu_option_group → (必要なら)manage_menu_item の action=create_option_choice の順で1操作ずつ。
 
 ### 6. 反映後に必ず見え方を確認する
-書込を1操作実行したら、show_menu_editor / show_menu_category_editor / show_mobile_category_editor で意図どおり反映されたかを目視確認する。反映されていなければ、次の操作を打つ前に原因を確認する(承認済みの残り操作を惰性で流さない)。複数操作が承認されている場合も、1操作ごとに反映確認を挟んで進める。
+書込を1操作実行したら、show_menu_editor / show_menu_category_editor / show_mobile_order_designer で意図どおり反映されたかを目視確認する。反映されていなければ、次の操作を打つ前に原因を確認する(承認済みの残り操作を惰性で流さない)。複数操作が承認されている場合も、1操作ごとに反映確認を挟んで進める。
 
 ### 7. 上流/下流への引き継ぎ
 撤去した品の穴埋め候補や、前面化した品の効果測定が必要な場合は、それぞれ担当スキル(推し差し替えスキル/急落調査スキル)へ平易な名前で引き継ぐ。本スキルは「反映」までで閉じ、効果測定や候補探索まで抱え込まない。
@@ -90,8 +89,8 @@ get_menu_and_courses で対象品目/カテゴリの現在の並び・状態を�
 撤去・並び替えは必ず「変更前→変更後」を差分で見せる。数字や物理名の羅列にせず、店員/オーナーが読める日本語で書く。
 
 ## やってはいけないこと(ガード)
-- **create_menu_option_group / create_record / update_record / update_inventory / reorder_* は必ずオーナー承認後に1操作だけ実行**。承認1回で複数操作や両画面を勝手に束ねない。分析→差分提示→承認→反映の順を崩さない。
-- **create_record / update_record の前に必ず describe_tool で列・型・必須・enum・上限を確認**。列名を推測して書き込まない。コアテーブル/列の DROP/ALTER はサーバ側で拒否されるので試みない。
+- **create_menu_option_group / manage_menu_item / update_inventory / save_handy_menu_design / save_mobile_order_design は必ずオーナー承認後に1操作だけ実行**。承認1回で複数操作や両画面を勝手に束ねない。分析→差分提示→承認→反映の順を崩さない。
+- **manage_menu_item の前に必ず list_menu_items で対象の品の今の値と id を確認**。列は manage_menu_item の説明の【引数】に従い、列名や id を推測して書き込まない。迷うときは先に validate_only(書かずに確かめる)で送る。
 - **撤去(可視OFF/削除)は不可逆性と影響範囲を提示してから人間承認**。まず戻せる「可視OFF・販売停止」を第一選択にし、恒久削除は本当に必要なときだけ、戻せない旨を重ねて確認する。進行中注文・コースで使われている品を無確認で消さない。
 - **並び替えも書込**。「順番だけだから」と承認を飛ばさない。卓とモバイルは別画面・別操作・別承認で扱う。全品一括の並び替えを勝手にかけない。
 - **UIに出る文言に物理名・enum値・内部ジャーゴンを出さない**。オプション名・カテゴリ名・説明は役割別の自然な日本語にする。

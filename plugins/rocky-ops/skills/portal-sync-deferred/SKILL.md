@@ -10,7 +10,7 @@ description: 食べログ/ぐるなび/HP/Uber Eats等の外部ポータルの�
 
 ## 使うMCPツール(rocky-regi)
 - get_store_profile — rocky側の店舗正本(営業時間・住所・電話・臨時休業設定)。差分検出の起点。
-- get_menu_and_courses — 正本のメニュー/コース。ポータル側コース情報との差分検出に使う。
+- get_menu_and_plans — 正本のメニュー/コース。ポータル側コース情報との差分検出に使う。
 - list_visibility_schedules — 期間限定の公開/非公開スケジュール。臨時休業・時短の元ネタ。
 - get_active_visibility_now — 今この瞬間の可視状態。速報系の反映判断に使う。
 - list_stores — 対象店舗の特定と、ポータル契約有無のメタ確認。
@@ -28,7 +28,7 @@ description: 食べログ/ぐるなび/HP/Uber Eats等の外部ポータルの�
 DOM操作せず、rocky正本と店長がヒアリングで教えてくれた各ポータルの現状値を突き合わせて、「食べログは営業時間が旧のまま/ぐるなびはコースAが載っていない/HPは臨時休業未反映」といったチェックリストを人間が手で更新するためのメモとして出すのは今も可能。ただしこれは本スキルの主目的ではないので、店長が望む場合のみ提示する。
 
 ### 4. 有効化後の想定手順(設計としてだけ残す・今は実行しない)
-1) rocky正本を取得(get_store_profile / get_menu_and_courses / list_visibility_schedules / get_active_visibility_now)。
+1) rocky正本を取得(get_store_profile / get_menu_and_plans / list_visibility_schedules / get_active_visibility_now)。
 2) 各ポータルの現状値を取得。正規API先はAPI経由・それ以外は人手入力での取り込み。
 3) 差分を検出(営業時間/臨時休業/コース/写真)。
 4) 正規API連携先(Uber Eats等)は自動更新候補・BOT禁止先(食べログ/ぐるなび等)は差分レポート出力のみ、と経路を分ける。

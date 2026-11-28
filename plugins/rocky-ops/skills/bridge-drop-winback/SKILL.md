@@ -18,7 +18,7 @@ description: 「昨日◯◯店、売上落ちてない?」「先週から急に
 - get_customer_metrics / get_customer_segments_summary — RFMで離反傾向(Rが伸びている層)を実データで抽出。SSRの前提条件。
 - preview_line_segment — 奪還配信の到達数を事前検証(空撃ち防止)。
 - get_line_messaging_quota — LINE配信の残クォータ確認(超過リスク回避)。
-- create_coupon_distribution_scenario — 奪還クーポン(holdout必須で対照測定)。**実行系・要オーナー承認。**
+- manage_coupon_distribution_scenario(action=create) — 奪還クーポン(holdout必須で対照測定)。**実行系・要オーナー承認。**
 - create_line_message_asset_upload_url — 生成ビジュアルの取込(EXIF除去/mXSS検査ゲート)。**要人間publish承認。**
 - get_campaign_roi — lift/holdoutで奪還施策の効き判定。
 - get_intervention_effect — 施策前後の差分を因果的に評価。
@@ -57,7 +57,7 @@ get_customer_metrics と get_customer_segments_summary で RFM を取り、**Rec
 ### 7. 奪還配信を組む(holdout必須・実行系)
 - preview_line_segment で対象セグメントの到達数を事前確認(0人なら配信しない、極端に少なければセグメント条件を見直す)。
 - get_line_messaging_quota で残クォータを確認し、超過リスクがあれば分割配信に落とす。
-- create_coupon_distribution_scenario で奪還クーポンを組む。**holdout(対照群)必須**。効果測定できない配信は組ませない。
+- manage_coupon_distribution_scenario(action=create) で奪還クーポンを組む。**holdout(対照群)必須**。効果測定できない配信は組ませない。
 - Meta Adsのリターゲは Meta公式Ads MCP 未接続のため、**このスキルからは実行しない**。並行する場合はオーナー主体で手動運用する旨だけ添える。
 - 実行前にオーナー確認を必ず取る。
 
@@ -118,6 +118,6 @@ UIウィジェットが使える場面では show_sales_dashboard / show_hourly_
 - **生成画像を人間publish承認なしに配信素材化しない**。EXIF除去/mXSS検査ゲートも必ず通す。
 - **Meta Ads はこのスキルから実行しない**(公式Ads MCP未接続, 契約後に .mcp.json 追加が必要)。並行運用はオーナー主体の手動で行う旨だけ添える。
 - **外部ポータル巡回はBOT規約リスクで保留**。このスキルからは呼ばない。
-- **create_coupon_distribution_scenario / create_line_message_asset_upload_url / update_store_promo 等の実行系は必ずオーナー確認を挟む**。読み取り分析と実行を混ぜない。
+- **manage_coupon_distribution_scenario(action=create) / create_line_message_asset_upload_url / update_store_promo 等の実行系は必ずオーナー確認を挟む**。読み取り分析と実行を混ぜない。
 - **レート制限を超える反復呼び出しをしない**。同一店舗の再診断は最短でも数分空ける。get_similar_business_days のサンプルは日次で自然に増えるため、短時間の再叩きに意味はない。
 - **金額と施策だけ出して「効きました/効きませんでした」を言わない**。get_campaign_roi / get_intervention_effect まで回して初めて連結が閉じる。

@@ -27,7 +27,7 @@ description: 「◯◯が最近売れなくなった、原因と打ち手を知�
 ### 分岐:救済(見せ方の刷新)
 - 外部: nano banana / Gemini画像 — 新ビジュアル生成。**生成コネクタ未接続時はプロンプト提示で停止**(クリエイティブ生成スキルの規律に従う)。
 - create_line_message_asset_upload_url — 署名付きPUTで取込。EXIF除去/mXSS検査あり。
-- reorder_menu_items / reorder_menu_categories — 露出順の入れ替え。
+- save_handy_menu_design / save_mobile_order_design — 露出順の入れ替え(カテゴリと品目の並び。送った並びで全部置き換わるので、get_handy_menu_design / get_mobile_order_design で読んだ並びを元にする)。
 - create_visibility_schedule / update_visibility_schedule — 時間帯・曜日で見せ方を寄せる。
 
 ### 分岐:撤去(不可逆)
@@ -36,8 +36,8 @@ description: 「◯◯が最近売れなくなった、原因と打ち手を知�
 
 ### 分岐:配信(需要そのものを引き上げ)
 - create_store_promo / update_store_promo — 店内販促。
-- create_coupon_distribution_scenario — holdout 必須。
-- set_coupon_distribution_scenario_enabled / update_coupon_distribution_scenario / cancel_coupon_distribution — 有効化と取り下げ。
+- manage_coupon_distribution_scenario(action=create) — holdout 必須。
+- manage_coupon_distribution_scenario(action=set_enabled・update) / manage_coupon_distribution(action=cancel) — 有効化と取り下げ。
 - preview_line_segment / get_line_messaging_quota — 配信前の対象確認と枠残。
 - 外部: Meta公式Ads MCP — 再訴求(現状は未接続。契約後に .mcp.json 追加で使用可)。
 
@@ -77,18 +77,18 @@ get_customer_metrics / get_customer_segments_summary / get_survey_summary で実
 ### 5. 実行フェーズ(実行系は必ず人間 publish 承認)
 
 #### 5a. 救済(見せ方の刷新)
-nano banana / Gemini画像で新ビジュアル案を生成 → 薬機・景表・食品表示のNG訴求チェック → EXIF除去・mXSS・悪意SVG検査 → create_line_message_asset_upload_url で署名付きPUT取込 → reorder_menu_items / create_visibility_schedule で露出改善。画像は必ず人間 publish 承認。
+nano banana / Gemini画像で新ビジュアル案を生成 → 薬機・景表・食品表示のNG訴求チェック → EXIF除去・mXSS・悪意SVG検査 → create_line_message_asset_upload_url で署名付きPUT取込 → save_handy_menu_design / save_mobile_order_design / create_visibility_schedule で露出改善。画像は必ず人間 publish 承認。
 
 #### 5b. 撤去(不可逆)
 update_inventory で在庫・可視化OFF。正本を変える不可逆操作なので、対象・影響範囲・戻す手順をオーナーに提示してから publish 承認を得る。
 
 #### 5c. 配信
-preview_line_segment で対象と件数を確認、get_line_messaging_quota で枠残を確認したうえで、create_store_promo と create_coupon_distribution_scenario(holdout必須)を組み、set_coupon_distribution_scenario_enabled で有効化。Meta広告での再訴求はオーナー主体で行い、rocky-regi側は素材と対象の準備まで。※ Meta公式Ads MCPは現状未接続。契約後に .mcp.json 追加でつながる。「レジが広告を出す」と表現しない。
+preview_line_segment で対象と件数を確認、get_line_messaging_quota で枠残を確認したうえで、create_store_promo と manage_coupon_distribution_scenario の action=create(holdout必須)を組み、action=set_enabled で有効化。Meta広告での再訴求はオーナー主体で行い、rocky-regi側は素材と対象の準備まで。※ Meta公式Ads MCPは現状未接続。契約後に .mcp.json 追加でつながる。「レジが広告を出す」と表現しない。
 
 ### 6. 効果検証で必ず戻る(内向き)
 打ってから最短でも 7〜14 営業日 経過後、get_campaign_roi(lift / holdout / confidence)と get_intervention_effect で有意判定する。
 - 有意に効いた → 横展開(施策の効き検証→横展開スキル。同業態の他店/類似メニュー)の入口へ。
-- 有意でない・悪化 → 分岐を戻す。撤去なら復活、配信なら停止(cancel_coupon_distribution)。
+- 有意でない・悪化 → 分岐を戻す。撤去なら復活、配信なら停止(manage_coupon_distribution の action=cancel)。
 - confidence が low なら「まだ判定できない」と正直に返す。効いたと言い切らない。
 
 ## 出力の型(表現ゆれを防ぐため固定)

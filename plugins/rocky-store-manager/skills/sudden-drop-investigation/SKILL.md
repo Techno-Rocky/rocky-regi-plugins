@@ -91,7 +91,7 @@ show_hourly_heatmap / show_cancelled_items / show_menu_engineering / show_survey
 - 複数シグナル同時発火時に「複合要因です」で逃げない。時系列と金額規模で主因1つに寄せる。寄せられないなら「主因未確定」と正直に。
 - ケースA/Bで show_* ウィジェットを開かない。下流の SSR・奪還配信・CS共有 notice スキルを呼ばない。ここで会話を閉じる。
 - 天候・曜日で説明できる範囲を「絶好調」「深刻」と情緒的に言い換えない。期待レンジ内は「異常ではない」まで。
-- 実行系(update_inventory / create_notice / reorder_menu_items / create_coupon_distribution_scenario など)はこのスキルから直接叩かない。打ち手は提案までで、実行は別スキル+オーナー確認+人間publish承認に渡す。
+- 実行系(update_inventory / create_notice / reorder_menu_items / manage_coupon_distribution_scenario(action=create) など)はこのスキルから直接叩かない。打ち手は提案までで、実行は別スキル+オーナー確認+人間publish承認に渡す。
 - SSR(参考シナリオ生成)を主因確定の根拠に使わない。SSRは参考止まり・予言禁止。
 - レート制限を超える反復呼び出しをしない。深掘り4本は各1回まで。同一日を何度も再問い合わせしない。
 - 外部ポータル巡回(Claude in Chrome での食べログ等の外部レビュー取得)はBOT規約リスクで保留中。このスキルからは呼ばない・言及しない。

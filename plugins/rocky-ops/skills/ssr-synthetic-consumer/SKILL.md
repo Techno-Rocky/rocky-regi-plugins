@@ -50,7 +50,7 @@ get_customer_segments_summary でセグメント構成比、get_customer_metrics
 SSRの相対ランクだけで断じない。get_survey_summary の実測CSATと自由記述、list_dead_menu_items で既存死に筋との類似、get_menu_engineering の現在地と突き合わせる。SSRが「A案◎」でも実測でA案類似メニューが死に筋なら「SSRとの乖離あり=まずテスト販売で検証」と正直に返す。
 
 ### 8. 実行系は分離する
-価格改定/新メニュー登録/クーポン配布などの書込は本スキルでは絶対にやらない。update_store_promo, create_coupon_distribution_scenario 等は別スキルに渡し、必ず**人間publish承認**を挟む。SSRはあくまで「テストするに値するか」の絞り込み止まり。
+価格改定/新メニュー登録/クーポン配布などの書込は本スキルでは絶対にやらない。update_store_promo, manage_coupon_distribution_scenario(action=create) 等は別スキルに渡し、必ず**人間publish承認**を挟む。SSRはあくまで「テストするに値するか」の絞り込み止まり。
 
 ## 出力の型(表現ゆれを防ぐため固定)
 
