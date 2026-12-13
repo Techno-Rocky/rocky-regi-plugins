@@ -15,8 +15,8 @@ description: hq_staffが「最近来てない客に何か打てる?」「LINEで
 - preview_line_segment — 定義したセグメントがLINE友達として実際に何人到達可能かを配信前に見る。このフロー固有の価値。
 - get_line_messaging_quota — 今月のLINE配信残枠。打てる規模かの上限判定。
 - get_basket_analysis / get_menu_engineering — 戻ったときに併売で粗利が取れる高粗利商品の特定。オファー設計の材料。
-- create_coupon_distribution_scenario — holdout群を最初から切る指定でシナリオ化(書込・オーナー承認必須)。
-- set_coupon_distribution_scenario_enabled — 承認後の配信開始スイッチ(書込)。
+- manage_coupon_distribution_scenario(action=create) — holdout群を最初から切る指定でシナリオ化(書込・オーナー承認必須)。
+- manage_coupon_distribution_scenario(action=set_enabled) — 承認後の配信開始スイッチ(書込)。
 - get_campaign_roi / get_intervention_effect — 配信後のROI測定(lift/holdout比較)。当フローでは「後日の再訪ステップ」として言及のみ。
 - list_stores — 対象店の確定(複数店運用時・手順1)。
 
@@ -38,7 +38,7 @@ get_customer_segments_summaryで全体の分布を掴んだうえで、get_custo
 get_basket_analysisで対象セグメントが過去に併売してきた組み合わせを、get_menu_engineeringで店の高粗利メニュー(スター/金のなる木)を確認し、両者が重なるものをクーポン対象に置く。原価率が高い集客商品を割引対象に選ばない。割引率は「戻り客一人あたり期待粗利 > クーポン原価」で成立する範囲に収める。ここは店側と一度合意する。
 
 ### 6. holdout付きシナリオを組み立て、オーナー承認を取る
-create_coupon_distribution_scenarioでシナリオを作成する際、holdout群を最初から切る指定を必須とする(切らないならROIは名目倒れ、と店側に伝える)。holdout比率は到達人数から逆算(到達が少ないなら10%、余裕があれば20%目安)。作成はドラフト状態にとどめ、次の「出力の型」を提示してオーナーの明示承認を得たあとにset_coupon_distribution_scenario_enabledで配信を開始する。オーナー承認前に有効化しない。
+manage_coupon_distribution_scenario(action=create)でシナリオを作成する際、holdout群を最初から切る指定を必須とする(切らないならROIは名目倒れ、と店側に伝える)。holdout比率は到達人数から逆算(到達が少ないなら10%、余裕があれば20%目安)。作成はドラフト状態にとどめ、次の「出力の型」を提示してオーナーの明示承認を得たあとにmanage_coupon_distribution_scenario(action=set_enabled)で配信を開始する。オーナー承認前に有効化しない。
 
 ### 7. 後日のROI測定計画を添える(実行はしない)
 配信終了後の測定として、get_campaign_roi(lift/holdout)とget_intervention_effectで戻り客数・粗利lift・holdout比較を見る、と一文だけ添える。当フローでは実行せず、後日の別セッションに渡す。
@@ -55,7 +55,7 @@ show_customer_cardを使えるならリッチUIで顧客サンプルを見せ、
 - 期待粗利:◯円(戻り客一人あたり期待粗利 × 期待戻り客数 − クーポン原価)
 - holdout設計:比率◯%(◯人)/測定はget_campaign_roiで後日実施
 - 配信予定日時:◯月◯日 ◯時
-- 承認要否:オーナー明示承認後にset_coupon_distribution_scenario_enabledで有効化
+- 承認要否:オーナー明示承認後にmanage_coupon_distribution_scenario(action=set_enabled)で有効化
 
 このカードのうちどれか一つでも欠けたまま有効化に進まない。
 
@@ -63,7 +63,7 @@ show_customer_cardを使えるならリッチUIで顧客サンプルを見せ、
 - 閾値を勘で切らない。「最近来てない=1ヶ月来てない」等の直感定義は使わない。必ずget_customer_metrics/list_customer_visitsの実分布から出す。
 - preview_line_segmentとget_line_messaging_quotaを飛ばして施策設計に入らない。届かない相手に設計しても意味がなく、残枠不足で当月配信できない事故を防ぐため。
 - holdoutを切らないシナリオを作らない。切らないならROIは名目倒れで、後でget_campaign_roiを回しても答えが出ない。到達が少なくて統計的に厳しい場合はその旨を出力に明記する(「holdout◯人・効果測定は参考値」)。
-- オーナーの明示承認前にset_coupon_distribution_scenario_enabledを叩かない。create_coupon_distribution_scenarioまでで止め、固定カードを提示して承認を待つ。書込系・実行系は必ず人間のpublish承認を挟む。
+- オーナーの明示承認前にmanage_coupon_distribution_scenario(action=set_enabled)を叩かない。manage_coupon_distribution_scenario(action=create)までで止め、固定カードを提示して承認を待つ。書込系・実行系は必ず人間のpublish承認を挟む。
 - 原価率の高い集客商品を割引対象に置かない。get_menu_engineeringのスター/金のなる木と、get_basket_analysisの併売実績が重なる商品に絞る。
 - 期待戻り客数・期待粗利を断定調で書かない。過去lift実績がなければ「実績なし・holdoutで測定」と正直に添える。SSR的な予言を出さない。
 - レート制限を超える反復呼び出しをしない。get_customer_metricsを全顧客ぶんループで回す前に、まずget_customer_segments_summaryで規模を絞る。

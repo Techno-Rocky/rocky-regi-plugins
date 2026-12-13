@@ -14,12 +14,12 @@ description: 本部が「この前のクーポン効いた?他店に展開して
 - get_menu_engineering / get_business_summary — 勝ち筋の裏取り(商品か・時間帯か・全体地力か)。
 - get_menu_abc_analysis — 勝ち商品の位置づけ(主力/準主力)確認。
 - list_stores / get_store_context / get_store_insights — 展開先候補の絞り込みと「まだ打っていない店」判定。
-- get_menu_and_courses / query_records — 勝ち商品が展開先の在庫・メニューに存在するか機械照合。
+- get_menu_and_plans / list_menu_items — 勝ち商品が展開先の在庫・メニューに存在するか機械照合(list_menu_items は store_id で候補店を選ぶ)。
 - simulate_price_change — 値上げ系施策の展開先での余地事前試算(読取専用・価格は変えない)。
 - get_goal_progress — 展開後の対照検証で使う。
 - create_store_promo / update_store_promo — プロモの店別本適用(要人間承認)。
 - create_visibility_schedule / update_visibility_schedule — 露出スケジュールの店別本適用(要人間承認)。
-- create_coupon_distribution_scenario / set_coupon_distribution_scenario_enabled / update_coupon_distribution_scenario / cancel_coupon_distribution — クーポン施策の展開・停止(holdout必須、要人間承認)。
+- manage_coupon_distribution_scenario(action=create・update・set_enabled) / manage_coupon_distribution(action=cancel) — クーポン施策の展開・停止(holdout必須、要人間承認)。
 
 Meta広告側のlift評価は Meta公式Ads MCP が想定連携だが、契約前は未接続。接続済みでない環境では触れない。外部ポータル巡回はBOT規約リスクで保留のため、本スキルから起動しない。
 
@@ -55,7 +55,7 @@ owner/hq_admin の権限で見える店だけを候補にする。権限外の�
 
 ### 5. 移植可否の機械照合(商品差・価格差を店ごとに確認)
 候補店ごとに、勝ち施策をそのまま持ち込めるかを機械的に照合する。
-- get_menu_and_courses / query_records で、勝ち商品(または相当メニュー)が候補店のメニューに存在するかチェック
+- get_menu_and_plans / list_menu_items で、勝ち商品(または相当メニュー)が候補店のメニューに存在するかチェック
 - 値上げ系なら simulate_price_change で候補店の値上げ余地を事前試算(読取専用、実価格は動かさない)
 
 出力は候補店ごとに次の3ラベル。
@@ -67,10 +67,10 @@ owner/hq_admin の権限で見える店だけを候補にする。権限外の�
 展開対象を「そのまま移植可」+「代替で移植」に絞ったうえで、必ず次の順で反映する。全店一括反映はしない。
 1. まず対象N店・作成M件・各操作のSQL相当・可逆性(取り消せるか)を一覧で提示
 2. オーナー/本部の明示承認を待つ
-3. 承認後、1店目だけドライラン(create/update系は create_store_promo / create_visibility_schedule / create_coupon_distribution_scenario を対象1店に限定して実行)
+3. 承認後、1店目だけドライラン(create/update系は create_store_promo / create_visibility_schedule / manage_coupon_distribution_scenario の action=create を対象1店に限定して実行)
 4. 1店目の見え方(店側UI・配信状態・クーポン holdout 分割)を確認してから2店目以降を1店ずつ本適用
 
-外れ施策(step 2で撤退候補)は、cancel_coupon_distribution または set_coupon_distribution_scenario_enabled=false / update_store_promo で停止に回す。停止も同じ2段(提示→承認→1店ずつ)を踏む。
+外れ施策(step 2で撤退候補)は、manage_coupon_distribution の action=cancel、manage_coupon_distribution_scenario の action=set_enabled(enabled: false)、または update_store_promo で停止に回す。停止も同じ2段(提示→承認→1店ずつ)を踏む。
 
 store_manager / store_staff の権限しか無いユーザーで本スキルを走らせようとした場合、書込ツールは422で弾かれる。スキル側で「本部権限が必要」と明示して止める。
 
@@ -102,7 +102,7 @@ store_manager / store_staff の権限しか無いユーザーで本スキルを�
 - そのまま移植可:M店 / 代替で移植:K店 / 移植不可:L店
 
 実行プラン(店別・可逆性つき)
-- 店A:create_store_promo(可逆) / create_coupon_distribution_scenario(holdout付)
+- 店A:create_store_promo(可逆) / manage_coupon_distribution_scenario の action=create(holdout付)
 - 店B:代替商品Xで update_visibility_schedule(可逆)
 - …
 
@@ -122,9 +122,9 @@ UIウィジェットが有効な場面では、当たり施策のダッシュボ
 - holdoutあり施策とholdoutなし施策を同じ指標で並べない(二重計上回避の原則)。
 - 全体売上が伸びていただけの店を「施策が効いた」と扱わない。地力と切り分ける工程を省略しない。
 - 権限不足の店を候補に混ぜない。書込は必ず capability で自動判定し、権限外店はスキップ表示。
-- 書込系(create_store_promo / create_coupon_distribution_scenario / create_visibility_schedule 等)は、対象店・件数・SQL相当・可逆性を提示し、人間承認を得てから実行する。
+- 書込系(create_store_promo / manage_coupon_distribution_scenario / create_visibility_schedule 等)は、対象店・件数・SQL相当・可逆性を提示し、人間承認を得てから実行する。
 - レート制限を超える反復呼び出しをしない。候補店が多いときは step 4 で先に絞ってから step 5 の照合に入る。
 - Meta公式Ads MCPは未接続環境では触れない。外部ポータル巡回(BOT規約リスクで保留)は本スキルから起動しない。
-- 読み取り(get_*)と操作(create_/update_/cancel_/set_*_enabled)を混在させて一気に走らせない。判定と反映は必ず分ける。
+- 読み取り(get_* / list_*)と操作(create_/update_/manage_*)を混在させて一気に走らせない。判定と反映は必ず分ける。
 - SSRで生成する店長向け文面を予言・断定にしない(「必ず伸びます」ではなく「同型店ではliftが観測されました」)。
 - 「レジのAIが自動で横展開した」と表現しない。判断と承認は人間、レジは供給と受け皿。

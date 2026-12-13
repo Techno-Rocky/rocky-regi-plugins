@@ -75,7 +75,7 @@ get_goalsで目標が設定されている店に限りget_goal_progressを呼び
 - インサイトゼロを「好調」と言い換えない。データ不足・営業日浅い・cost未設定は「判定不能」に分離。
 - 目標のない店に架空の目標を当てはめない。目標未達補正はget_goalsが返した店にだけ適用。
 - 順位を金額の絶対額だけで割らない(大型店偏重で小型店の危険を見落とす)。同点はσ何本ぶんかで割る。
-- スキル内で実行系MCP(update_inventory / create_store_promo / create_coupon_distribution_scenario / update_store_logo 等)を絶対に呼ばない。ヘルスチェックは読み取りのみ。打ち手の実行はオーナー確認+人間publish承認を経てから別スキルで。
+- スキル内で実行系MCP(update_inventory / create_store_promo / manage_coupon_distribution_scenario(action=create) / update_store_logo 等)を絶対に呼ばない。ヘルスチェックは読み取りのみ。打ち手の実行はオーナー確認+人間publish承認を経てから別スキルで。
 - SSRやAI要因説明を「予言」として書かない。一次仮説は仮説と明示し、裏付けは個店ドリル(売上レビュー/急落究明)に渡す。
 - Meta公式Ads MCPは未接続。広告面の要因(CPA悪化等)を第1パスで断じない。visit-source findingで示唆に留める。
 - 外部ポータル巡回は現時点で保留中のため、外部ポータルの数値を混ぜて評価しない。
